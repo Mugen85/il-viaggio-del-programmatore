@@ -13,7 +13,7 @@ int updatedCount = 0;
 foreach (var filePath in htmlFiles)
 {
     string fileName = Path.GetFileName(filePath);
-    
+
     // Ignoriamo file di sistema e hub
     string[] ignoredFiles = { "header.html", "footer.html", "index.html", "chisono.html", "risorse.html", "blog.html", "mindset.html", "development.html", "glossario-csharp.html", "risorse-anki-csharp.html" };
     if (Array.Exists(ignoredFiles, name => name.Equals(fileName, StringComparison.OrdinalIgnoreCase))) continue;
@@ -21,7 +21,7 @@ foreach (var filePath in htmlFiles)
     if (!filePath.Contains("blog" + Path.DirectorySeparatorChar)) continue;
 
     string content = File.ReadAllText(filePath, encoding);
-    
+
     // --- 1. ESTRAZIONE DATI ---
     Match titleTagMatch = Regex.Match(content, @"<title>(.*?)<\/title>", RegexOptions.Singleline | RegexOptions.IgnoreCase);
     string articleTitle = "";
@@ -99,7 +99,7 @@ foreach (var filePath in htmlFiles)
     updatedContent = Regex.Replace(updatedContent, @"<title>.*?<\/title>", "", RegexOptions.Singleline | RegexOptions.IgnoreCase);
     updatedContent = Regex.Replace(updatedContent, @"<link\s+rel=""canonical""[^>]*>", "", RegexOptions.IgnoreCase);
     updatedContent = Regex.Replace(updatedContent, @"<meta\s+property=""og:(title|url|type)""[^>]*>", "", RegexOptions.IgnoreCase);
-    
+
     updatedContent = Regex.Replace(updatedContent, @"<\/head>", seoTags + "\n</head>", RegexOptions.IgnoreCase);
 
     // --- 5. SALVATAGGIO CON FAIL-SAFE ---

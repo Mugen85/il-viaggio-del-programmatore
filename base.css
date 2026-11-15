@@ -676,7 +676,7 @@ HEADER GLOBALE
 
 .site-footer__accent {
     height: 2px;
-    background: linear-gradient(90deg, var(--header-accent), transparent 82%);
+    background: linear-gradient(90deg, var(--secondary), transparent 82%);
 }
 
 .site-footer__inner {
@@ -710,17 +710,18 @@ HEADER GLOBALE
 }
 
 .site-footer__brand {
-    color: var(--header-link-hover);
+    color: var(--footer-text) !important;
     font-size: clamp(1rem, 1.2vw, 1.4rem);
     font-weight: 700;
     letter-spacing: -0.02em;
     line-height: 1.2;
     text-decoration: none;
+    transition: color var(--transition-standard);
 }
 
 .site-footer__brand:hover,
 .site-footer__brand:focus-visible {
-    color: var(--header-brand-hover);
+    color: var(--secondary) !important;
 }
 
 .site-footer__copyright {
@@ -2435,15 +2436,15 @@ SEZIONE FAQ
     }
 
     .navbar-brand {
-        white-space: normal;
-        /* Permette al titolo lungo di andare su due righe se serve */
+        white-space: nowrap;
+        flex: 1 1 auto;
+        min-width: 0;
         max-width: calc(100% - 70px);
-        /* Lascia lo spazio esatto per il pulsante */
         line-height: 1.2;
     }
 
     .navbar-toggler {
         margin-left: auto;
-        /* Spinge il bottone con forza tutto a destra */
+        flex: 0 0 auto;
     }
 }

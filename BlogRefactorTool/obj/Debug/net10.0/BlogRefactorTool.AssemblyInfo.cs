@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("BlogRefactorTool")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+d9f03a969328b9d0ea8321efba652aa3eb679b01")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+debcf9d710dd5b7332307a63058dcc7bb0a39201")]
 [assembly: System.Reflection.AssemblyProductAttribute("BlogRefactorTool")]
 [assembly: System.Reflection.AssemblyTitleAttribute("BlogRefactorTool")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

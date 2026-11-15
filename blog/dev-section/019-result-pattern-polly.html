@@ -1,0 +1,2141 @@
+<!DOCTYPE html>
+<html lang="it">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description"
+        content="Guida pratica al Result Pattern in C# e alla resilienza HTTP con Microsoft.Extensions.Http.Resilience e Polly v8: Timeout, Retry con Jitter e Circuit Breaker spiegati con esempi reali.">
+    <meta name="robots" content="index, follow">
+
+    <meta property="og:description"
+        content="Quando un sensore cede in sorpasso, la centralina non spegne il motore: entra in recovery. Smetti di usare le eccezioni come controllo di flusso e proteggi le chiamate esterne in C#.">
+    <meta property="og:image"
+        content="https://www.ilviaggiodelprogrammatore.com/images/blog/development/result-pattern-polly-cover.webp">
+    <meta property="og:site_name" content="Il Viaggio del Programmatore">
+
+    <link rel="icon" href="../../images/postazione-di-lavoro-100.png" type="image/png">
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="../../base.css?v=2.2" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Open+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-okaidia.min.css" rel="stylesheet" />
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+
+    <style>
+        /* ─── MATERIAL 3 DESIGN TOKENS LOCALI ─────────────────── */
+        :root {
+            --m3-surface: #fdfcff;
+            --m3-surface-container-low: #f4f6fa;
+            --m3-surface-container: #edf1f7;
+            --m3-surface-container-high: #e4eaf3;
+            --m3-primary: #1a56db;
+            --m3-on-primary: #ffffff;
+            --m3-primary-container: #dbeafe;
+            --m3-on-primary-container: #1e3a8a;
+            --m3-secondary-container: #e2e8f0;
+            --m3-on-secondary-container: #1e293b;
+            --m3-outline: #cbd5e1;
+            --m3-outline-variant: #e2e8f0;
+            --m3-radius-md: 12px;
+            --m3-radius-lg: 16px;
+            --m3-radius-pill: 9999px;
+            --m3-elevation-1: 0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+            --m3-elevation-2: 0 4px 12px rgba(15, 23, 42, 0.07), 0 2px 4px rgba(15, 23, 42, 0.04);
+        }
+
+        /* ─── OVERRIDE LARGHEZZA CONTENITORE ───────────────────── */
+        @media (min-width: 992px) {
+
+            .article-content,
+            .article-container {
+                max-width: 1000px !important;
+                margin-left: auto;
+                margin-right: auto;
+            }
+        }
+
+        /* ─── READING PROGRESS BAR (M3 LINEAR INDICATOR) ──────── */
+        #readingProgressBar {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 0%;
+            height: 3px;
+            background: linear-gradient(90deg, #1a56db, #d97706);
+            z-index: 1060;
+            transition: width 0.08s linear;
+        }
+
+        /* ─── BACK BUTTON ──────────────────────────────────────── */
+        #backToDevelopment {
+            position: fixed;
+            bottom: 150px;
+            right: 20px;
+            display: none;
+            z-index: 1000;
+            font-size: 0.8rem !important;
+            border-radius: var(--m3-radius-pill);
+            box-shadow: var(--m3-elevation-2);
+        }
+
+        /* ─── M3 TONAL CALLOUT & CARDS ────────────────────────── */
+        .m3-callout {
+            background: var(--m3-surface-container-low);
+            border: 1px solid var(--m3-outline-variant);
+            border-left: 4px solid var(--m3-primary);
+            border-radius: var(--m3-radius-md);
+            padding: 1.25rem 1.5rem;
+            box-shadow: var(--m3-elevation-1);
+        }
+
+        .m3-card {
+            background: #ffffff;
+            border: 1px solid var(--m3-outline-variant);
+            border-radius: var(--m3-radius-lg);
+            padding: 1.5rem;
+            box-shadow: var(--m3-elevation-1);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .m3-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--m3-elevation-2);
+        }
+
+        /* ─── M3 SEGMENTED BUTTON (SWITCH PRIMA / DOPO) ────────── */
+        .m3-code-switcher {
+            background: var(--m3-surface-container-low);
+            border: 1px solid var(--m3-outline-variant);
+            border-radius: var(--m3-radius-lg);
+            padding: 1.25rem;
+            margin: 1.75rem 0;
+            box-shadow: var(--m3-elevation-1);
+        }
+
+        .m3-segmented-group {
+            display: inline-flex;
+            background: var(--m3-surface-container);
+            padding: 4px;
+            border-radius: var(--m3-radius-pill);
+            border: 1px solid var(--m3-outline);
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+            gap: 4px;
+        }
+
+        .m3-seg-btn {
+            border: none;
+            background: transparent;
+            color: var(--m3-on-secondary-container);
+            font-size: 0.85rem;
+            font-weight: 600;
+            padding: 0.45rem 1.1rem;
+            border-radius: var(--m3-radius-pill);
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            transition: background 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+        }
+
+        .m3-seg-btn.active[data-target="before"] {
+            background: #fee2e2;
+            color: #991b1b;
+            box-shadow: 0 1px 3px rgba(153, 27, 27, 0.15);
+        }
+
+        .m3-seg-btn.active[data-target="after"] {
+            background: #dcfce7;
+            color: #166534;
+            box-shadow: 0 1px 3px rgba(22, 101, 52, 0.15);
+        }
+
+        .m3-code-pane {
+            display: none;
+        }
+
+        .m3-code-pane.active {
+            display: block;
+            animation: m3FadeIn 0.2s ease;
+        }
+
+        @keyframes m3FadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(3px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* ─── PIPELINE RESILIENCE STEP CARDS ──────────────────── */
+        .pipeline-step {
+            background: #ffffff;
+            border: 1px solid var(--m3-outline-variant);
+            border-radius: var(--m3-radius-md);
+            padding: 1.1rem 1.25rem;
+            height: 100%;
+            box-shadow: var(--m3-elevation-1);
+        }
+
+        .pipeline-step-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            background: var(--m3-primary-container);
+            color: var(--m3-on-primary-container);
+            font-weight: 700;
+            font-size: 0.85rem;
+            margin-right: 0.5rem;
+        }
+
+        /* ─── BANCO PROVA INTERATTIVO (STILE OFFICINA M3) ─────── */
+        .bp-res-wrapper {
+            --bp-bg: #f8fafc;
+            --bp-surface: #ffffff;
+            --bp-border: #cbd5e1;
+            --bp-text: #0f172a;
+            --bp-muted: #475569;
+            --bp-accent: #d97706;
+            --bp-accent-hover: #b45309;
+            --bp-ok: #059669;
+            --bp-ok-bg: #ecfdf5;
+            --bp-warn: #d97706;
+            --bp-warn-bg: #fffbeb;
+            --bp-err: #dc2626;
+            --bp-err-bg: #fef2f2;
+            --bp-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+            background: var(--bp-bg);
+            border: 1px solid var(--bp-border);
+            border-top: 4px solid var(--bp-accent);
+            border-radius: var(--m3-radius-lg);
+            padding: 1.5rem;
+            margin: 2rem 0;
+            color: var(--bp-text);
+            box-shadow: var(--m3-elevation-2);
+        }
+
+        .bp-res-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 1rem;
+            margin-bottom: 0.75rem;
+        }
+
+        .bp-res-badge {
+            display: inline-block;
+            font-family: var(--bp-mono);
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            color: var(--bp-accent);
+            background: var(--bp-warn-bg);
+            border: 1px solid #fde68a;
+            padding: 0.2rem 0.6rem;
+            border-radius: var(--m3-radius-pill);
+            margin-bottom: 0.35rem;
+        }
+
+        .bp-res-title {
+            margin: 0;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--bp-text);
+        }
+
+        .bp-res-circuit-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.45rem 0.9rem;
+            border-radius: var(--m3-radius-pill);
+            font-family: var(--bp-mono);
+            font-size: 0.78rem;
+            font-weight: 700;
+            border: 1px solid transparent;
+            transition: all 0.2s ease;
+        }
+
+        .bp-res-led {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .bp-res-circuit-indicator[data-state="CLOSED"] {
+            background: var(--bp-ok-bg);
+            color: var(--bp-ok);
+            border-color: #a7f3d0;
+        }
+
+        .bp-res-circuit-indicator[data-state="CLOSED"] .bp-res-led {
+            background: var(--bp-ok);
+            box-shadow: 0 0 6px var(--bp-ok);
+        }
+
+        .bp-res-circuit-indicator[data-state="OPEN"] {
+            background: var(--bp-err-bg);
+            color: var(--bp-err);
+            border-color: #fecaca;
+        }
+
+        .bp-res-circuit-indicator[data-state="OPEN"] .bp-res-led {
+            background: var(--bp-err);
+            box-shadow: 0 0 6px var(--bp-err);
+        }
+
+        .bp-res-circuit-indicator[data-state="HALF_OPEN"] {
+            background: var(--bp-warn-bg);
+            color: var(--bp-warn);
+            border-color: #fde68a;
+        }
+
+        .bp-res-circuit-indicator[data-state="HALF_OPEN"] .bp-res-led {
+            background: var(--bp-warn);
+            box-shadow: 0 0 6px var(--bp-warn);
+        }
+
+        .bp-res-circuit-indicator[data-state="BYPASSED"] {
+            background: #f1f5f9;
+            color: var(--bp-muted);
+            border-color: var(--bp-border);
+        }
+
+        .bp-res-circuit-indicator[data-state="BYPASSED"] .bp-res-led {
+            background: #94a3b8;
+        }
+
+        .bp-res-intro {
+            margin: 0 0 1.25rem 0;
+            font-size: 0.95rem;
+            color: var(--bp-muted);
+            line-height: 1.5;
+        }
+
+        .bp-res-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .bp-res-control-box {
+            background: var(--bp-surface);
+            border: 1px solid var(--bp-border);
+            border-radius: var(--m3-radius-md);
+            padding: 0.9rem 1rem;
+        }
+
+        .bp-res-label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            font-size: 0.9rem;
+        }
+
+        .bp-res-control-box input[type="range"] {
+            width: 100%;
+            accent-color: var(--bp-accent);
+            cursor: pointer;
+        }
+
+        .bp-res-range-hints {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.72rem;
+            color: var(--bp-muted);
+            margin-top: 0.25rem;
+        }
+
+        .bp-res-toggle-box {
+            display: flex;
+            align-items: center;
+        }
+
+        .bp-res-switch-label {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            cursor: pointer;
+            user-select: none;
+            margin: 0;
+        }
+
+        .bp-res-switch-label input {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .bp-res-switch-slider {
+            position: relative;
+            flex-shrink: 0;
+            width: 46px;
+            height: 26px;
+            background: #cbd5e1;
+            border-radius: var(--m3-radius-pill);
+            transition: background 0.2s;
+        }
+
+        .bp-res-switch-slider::before {
+            content: "";
+            position: absolute;
+            width: 20px;
+            height: 20px;
+            left: 3px;
+            top: 3px;
+            background: #ffffff;
+            border-radius: 50%;
+            transition: transform 0.2s;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+
+        .bp-res-switch-label input:checked+.bp-res-switch-slider {
+            background: var(--bp-ok);
+        }
+
+        .bp-res-switch-label input:checked+.bp-res-switch-slider::before {
+            transform: translateX(20px);
+        }
+
+        .bp-res-switch-text {
+            display: flex;
+            flex-direction: column;
+            font-size: 0.9rem;
+        }
+
+        .bp-res-switch-text small {
+            color: var(--bp-muted);
+            font-size: 0.78rem;
+        }
+
+        .bp-res-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.65rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .bp-res-btn {
+            padding: 0.6rem 1.2rem;
+            border-radius: var(--m3-radius-pill);
+            font-weight: 600;
+            font-size: 0.88rem;
+            cursor: pointer;
+            border: 1px solid transparent;
+            transition: background 0.15s, transform 0.05s, box-shadow 0.15s;
+        }
+
+        .bp-res-btn:active {
+            transform: translateY(1px);
+        }
+
+        .bp-res-btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+        }
+
+        .bp-res-btn-primary {
+            background: var(--bp-accent);
+            color: #ffffff;
+            box-shadow: 0 1px 3px rgba(217, 119, 6, 0.3);
+        }
+
+        .bp-res-btn-primary:hover:not(:disabled) {
+            background: var(--bp-accent-hover);
+        }
+
+        .bp-res-btn-secondary {
+            background: #0f172a;
+            color: #ffffff;
+        }
+
+        .bp-res-btn-secondary:hover:not(:disabled) {
+            background: #1e293b;
+        }
+
+        .bp-res-btn-ghost {
+            background: var(--bp-surface);
+            color: var(--bp-muted);
+            border-color: var(--bp-border);
+            margin-left: auto;
+        }
+
+        .bp-res-btn-ghost:hover {
+            background: #f1f5f9;
+            color: var(--bp-text);
+        }
+
+        .bp-res-telemetry {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+            gap: 0.75rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .bp-res-metric {
+            background: var(--bp-surface);
+            border: 1px solid var(--bp-border);
+            border-radius: var(--m3-radius-md);
+            padding: 0.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.25rem;
+        }
+
+        .bp-res-metric-label {
+            font-size: 0.75rem;
+            color: var(--bp-muted);
+            font-weight: 600;
+        }
+
+        .bp-res-metric-val {
+            font-size: 1.35rem;
+            font-weight: 800;
+            font-family: var(--bp-mono);
+        }
+
+        .bp-res-ok {
+            color: var(--bp-ok);
+        }
+
+        .bp-res-warn {
+            color: var(--bp-warn);
+        }
+
+        .bp-res-err {
+            color: var(--bp-err);
+        }
+
+        .bp-res-mono {
+            font-family: var(--bp-mono);
+        }
+
+        .bp-res-output-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 1rem;
+        }
+
+        @media (min-width: 768px) {
+            .bp-res-output-grid {
+                grid-template-columns: 1fr 1.25fr;
+            }
+        }
+
+        .bp-res-panel {
+            background: var(--bp-surface);
+            border: 1px solid var(--bp-border);
+            border-radius: var(--m3-radius-md);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .bp-res-panel-header {
+            background: #f1f5f9;
+            border-bottom: 1px solid var(--bp-border);
+            padding: 0.55rem 0.85rem;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--bp-muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .bp-res-timer {
+            font-family: var(--bp-mono);
+            color: var(--bp-err);
+        }
+
+        .bp-res-code {
+            margin: 0;
+            padding: 0.85rem;
+            font-family: var(--bp-mono);
+            font-size: 0.8rem;
+            line-height: 1.45;
+            color: #1e293b;
+            background: #ffffff;
+            overflow-x: auto;
+            flex-grow: 1;
+            white-space: pre-wrap;
+        }
+
+        .bp-res-log {
+            padding: 0.75rem 0.85rem;
+            font-family: var(--bp-mono);
+            font-size: 0.76rem;
+            line-height: 1.5;
+            height: 205px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.35rem;
+        }
+
+        .bp-res-log-entry {
+            padding-bottom: 0.3rem;
+            border-bottom: 1px dashed #e2e8f0;
+        }
+
+        .bp-log-ok {
+            color: var(--bp-ok);
+        }
+
+        .bp-log-warn {
+            color: #b45309;
+        }
+
+        .bp-log-err {
+            color: var(--bp-err);
+        }
+
+        .bp-log-info {
+            color: var(--bp-muted);
+        }
+
+        @media (max-width: 520px) {
+            .bp-res-btn-ghost {
+                margin-left: 0;
+            }
+        }
+
+        /* ─── RESPONSIVE SNIPPET & NON-TEXT BLOCKS (MOBILE) ───── */
+        .article-content pre[class*="language-"] {
+            border-radius: var(--m3-radius-md);
+            max-width: 100%;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        @media (max-width: 576px) {
+            .article-content pre[class*="language-"] {
+                font-size: 0.76rem !important;
+                line-height: 1.45 !important;
+                padding: 0.8rem 0.85rem !important;
+                margin-left: -0.25rem;
+                margin-right: -0.25rem;
+                border-radius: 10px;
+            }
+
+            .m3-code-switcher {
+                padding: 0.85rem;
+                border-radius: 12px;
+                margin: 1.25rem 0;
+            }
+
+            .m3-segmented-group {
+                display: flex;
+                width: 100%;
+                border-radius: 10px;
+            }
+
+            .m3-seg-btn {
+                flex: 1 1 0;
+                justify-content: center;
+                text-align: center;
+                font-size: 0.75rem;
+                padding: 0.45rem 0.5rem;
+                border-radius: 7px;
+                line-height: 1.25;
+            }
+
+            .pipeline-step {
+                padding: 0.9rem 1rem;
+            }
+
+            .m3-callout,
+            .blockquote.alert,
+            .sources-box {
+                padding: 1rem 1.1rem !important;
+                font-size: 0.92rem;
+            }
+
+            /* Banco Prova Mobile Tuning */
+            .bp-res-wrapper {
+                padding: 1rem 0.9rem;
+                margin: 1.5rem 0;
+                border-radius: 12px;
+            }
+
+            .bp-res-title {
+                font-size: 1.1rem;
+            }
+
+            .bp-res-circuit-indicator {
+                width: 100%;
+                justify-content: center;
+                font-size: 0.72rem;
+                padding: 0.4rem 0.75rem;
+            }
+
+            .bp-res-intro {
+                font-size: 0.86rem;
+                margin-bottom: 1rem;
+            }
+
+            .bp-res-controls {
+                grid-template-columns: 1fr;
+                gap: 0.75rem;
+            }
+
+            .bp-res-control-box {
+                padding: 0.75rem 0.85rem;
+            }
+
+            .bp-res-actions {
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 0.5rem;
+            }
+
+            .bp-res-btn {
+                padding: 0.55rem 0.75rem;
+                font-size: 0.8rem;
+                text-align: center;
+            }
+
+            .bp-res-btn-ghost {
+                grid-column: 1 / -1;
+                margin-left: 0;
+            }
+
+            .bp-res-telemetry {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.5rem;
+            }
+
+            .bp-res-metric {
+                padding: 0.6rem 0.7rem;
+            }
+
+            .bp-res-metric-label {
+                font-size: 0.7rem;
+            }
+
+            .bp-res-metric-val {
+                font-size: 1.12rem;
+            }
+
+            .bp-res-code {
+                font-size: 0.73rem;
+                padding: 0.7rem;
+            }
+
+            .bp-res-log {
+                font-size: 0.72rem;
+                padding: 0.65rem 0.7rem;
+                height: 170px;
+            }
+        }
+
+        /* ─── OVERRIDE LARGHEZZA CONTENITORE ───────────────────── */
+        @media (min-width: 992px) {
+
+            .article-content,
+            .article-container {
+                max-width: 1000px !important;
+                margin-left: auto;
+                margin-right: auto;
+            }
+
+            .article-content p {
+                max-width: 100%;
+            }
+        }
+
+        /* ─── TABELLA REGOLE DI INGAGGIO (PUNTO 7) ─────────────── */
+        .rules-table-wrapper {
+            border-radius: var(--m3-radius-md);
+            border: 1px solid var(--m3-outline-variant);
+            overflow: hidden;
+            box-shadow: var(--m3-elevation-1);
+            background: #ffffff;
+        }
+
+        .rules-table {
+            font-size: 0.85rem;
+            line-height: 1.45;
+            margin-bottom: 0;
+            table-layout: fixed;
+            width: 100%;
+        }
+
+        .rules-table thead th {
+            background: var(--m3-surface-container-low);
+            color: #334155;
+            font-size: 0.76rem;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            font-weight: 700;
+            padding: 0.75rem 0.9rem;
+            border-bottom: 1px solid var(--m3-outline);
+        }
+
+        .rules-table td {
+            padding: 0.75rem 0.9rem;
+            vertical-align: top;
+            word-wrap: break-word;
+        }
+
+        .rules-table col.col-scenario {
+            width: 34%;
+        }
+
+        .rules-table col.col-tool {
+            width: 26%;
+        }
+
+        .rules-table col.col-why {
+            width: 40%;
+        }
+
+        @media (max-width: 680px) {
+            .rules-table-wrapper {
+                border: none;
+                box-shadow: none;
+                background: transparent;
+            }
+
+            .rules-table,
+            .rules-table tbody,
+            .rules-table tr,
+            .rules-table td {
+                display: block;
+                width: 100%;
+            }
+
+            .rules-table thead {
+                display: none;
+            }
+
+            .rules-table tr {
+                background: #ffffff;
+                border: 1px solid var(--m3-outline-variant);
+                border-left: 3px solid var(--m3-primary);
+                border-radius: 10px;
+                padding: 0.75rem 0.85rem;
+                margin-bottom: 0.65rem;
+                box-shadow: var(--m3-elevation-1);
+            }
+
+            .rules-table tr:last-child {
+                margin-bottom: 0;
+            }
+
+            .rules-table td {
+                padding: 0.2rem 0;
+                border: none;
+                font-size: 0.8rem;
+            }
+
+            .rules-table td.cell-scenario {
+                font-weight: 700;
+                color: #0f172a;
+                margin-bottom: 0.25rem;
+            }
+
+            .rules-table td.cell-tool {
+                margin-bottom: 0.3rem;
+            }
+
+            .rules-table td.cell-tool::before {
+                content: "Strumento: ";
+                font-size: 0.72rem;
+                font-weight: 700;
+                text-transform: uppercase;
+                letter-spacing: 0.03em;
+                color: #64748b;
+            }
+
+            .rules-table td.cell-why {
+                font-size: 0.77rem;
+                color: #475569;
+                line-height: 1.4;
+            }
+        }
+
+        /* ─── SOURCES ──────────────────────────────────────────── */
+        .sources-box {
+            background: #f0f4f8;
+            border-radius: var(--m3-radius-md);
+            padding: 1.25rem 1.5rem;
+            margin-top: 3rem;
+            border-left: 4px solid #3498db;
+        }
+
+        .sources-box h6 {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #5d8aa8;
+            font-weight: 700;
+            margin-bottom: 0.8rem;
+        }
+
+        .sources-box a {
+            display: block;
+            font-size: 0.85rem;
+            color: #2c3e50;
+            text-decoration: none;
+            padding: 0.25rem 0;
+        }
+
+        .sources-box a:hover {
+            color: #3498db;
+            text-decoration: underline;
+        }
+
+        .sources-box a i {
+            margin-right: 0.4rem;
+            color: #3498db;
+            font-size: 0.75rem;
+        }
+    </style>
+
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-VKFY8GY6HY"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag() { dataLayer.push(arguments); }
+        gtag('js', new Date());
+        gtag('config', 'G-VKFY8GY6HY');
+    </script>
+    <meta name="google-adsense-account" content="ca-pub-7088224155406510">
+
+    
+    
+    
+    
+    
+
+    <title>Oltre il try-catch: Result Pattern e resilienza con Polly in C# | Il Viaggio del Programmatore | Il Viaggio del Programmatore</title>
+    <link rel="canonical" href="https://www.ilviaggiodelprogrammatore.com/blog/dev-section/019-result-pattern-polly.html">
+    <meta property="og:title" content="Oltre il try-catch: Result Pattern e resilienza con Polly in C# | Il Viaggio del Programmatore | Il Viaggio del Programmatore">
+    <meta property="og:url" content="https://www.ilviaggiodelprogrammatore.com/blog/dev-section/019-result-pattern-polly.html">
+    <meta property="og:type" content="article">
+</head>
+
+<body>
+    <div id="readingProgressBar" aria-hidden="true"></div>
+    <div id="header-placeholder"></div>
+
+    <header class="article-hero development">
+    <div class="hero-inner">
+        <div class="hero-badge">
+            <i class="bi bi-braces-asterisk"></i> Sviluppo Software
+        </div>
+        
+        <div class="hero-meta-bar">
+            <div class="meta-item">
+                <i class="bi bi-person-bounding-box fs-5"></i>
+                <span class="fw-bold text-dark">Marco Morello</span>
+            </div>
+            <div class="meta-item">
+                <i class="bi bi-calendar3"></i> 15 novembre 2026
+            </div>
+            <div class="meta-item">
+                <i class="bi bi-clock-history"></i> 25 min read
+            </div>
+        </div>
+    </div>
+</header>
+
+    <div class="article-container">
+        <div class="article-content">
+
+            <figure class="figure w-100 text-center mb-5">
+                <img src="../../images/blog/development/result-pattern-polly-cover.webp"
+                    alt="Centralina diagnostica e resilienza software in C# con Result Pattern e Polly"
+                    class="figure-img img-fluid rounded shadow-sm featured-img">
+                <figcaption class="figure-caption mt-2">
+                    <i class="fas fa-camera me-1"></i>
+                    <em>Quando un sensore va fuori tolleranza, la centralina non spegne il motore: isola il guasto e ti
+                        porta a casa.</em>
+                </figcaption>
+            </figure>
+
+            <h2 class="article-title">
+                Oltre il try-catch: Result Pattern e resilienza con Polly in C#
+            </h2>
+
+            <p class="text-muted">Scritto da Marco Morello il 15 novembre 2026</p>
+
+            <blockquote class="blockquote alert alert-info my-4">
+                <p class="mb-0">
+                    <strong>💡 In sintesi</strong>: lanciare eccezioni per gestire errori prevedibili o avvolgere tutto
+                    in un <code>try-catch</code> generico equivale a coprire la spia dell'olio con un pezzo di nastro
+                    isolante nero. In questa guida vediamo come rendere espliciti i fallimenti di dominio con il
+                    <strong>Result Pattern</strong> in C# e come proteggere le chiamate esterne da timeout e guasti a
+                    cascata con <strong>Microsoft.Extensions.Http.Resilience (Polly v8)</strong>.
+                </p>
+            </blockquote>
+
+            <hr>
+
+            <h3 id="spia-olio-nastro-isolante">1. La spia dell'olio coperta col nastro isolante</h3>
+
+            <p>Dopo più di 230.000 chilometri in sella a una moto, impari presto una verità scomoda: l'affidabilità
+                assoluta non esiste. Prima o poi un cablaggio si ossida, un sensore dell'ABS sporco manda una lettura
+                fuori scala o una pompa della benzina inizia a perdere pressione sotto sforzo.</p>
+
+            <p>La differenza tra restare piantati in mezzo a un passo di montagna e riuscire a rientrare a valle sta
+                tutta in come è stata progettata la centralina. Se un parametro esce dai margini previsti,
+                l'elettronica non taglia l'accensione lasciandoti senza trazione in curva: isola il componente
+                difettoso, entra in modalità <em>recovery</em>, accende una spia chiara sul cruscotto e ti permette di
+                proseguire in sicurezza.</p>
+
+            <p>Nel codice C# che incontro tutti i giorni, troppo spesso facciamo l'esatto opposto. Da una parte
+                lanciamo eccezioni per qualunque regola di business violata — un cliente non trovato, un preventivo
+                scaduto, un codice ricambio inesistente. Dall'altra avvolgiamo interi blocchi di applicazione in un
+                <code>try { ... } catch (Exception ex)</code> generico, logghiamo un messaggio vago e restituiamo
+                <code>null</code> o un errore HTTP 500 indistinto.
+            </p>
+
+            <p>In officina, quel comportamento ha un nome preciso: <strong>mettere un pezzo di nastro isolante nero
+                    sopra la spia dell'olio</strong>. Non hai risolto il problema; ti sei solo tolto la possibilità di
+                capire cosa sta succedendo prima che il motore grippi.</p>
+
+            <hr>
+
+            <h3 id="costo-eccezioni">2. Il vero costo delle eccezioni (non è solo questione di CPU)</h3>
+
+            <p>In .NET, lanciare un'eccezione non è un'operazione gratuita. Quando il runtime esegue <code>throw</code>,
+                deve congelare il flusso corrente, risalire lo stack delle chiamate (<em>stack unwinding</em>),
+                allocare memoria sull'heap e costruire lo <em>stack trace</em> completo. Se succede una volta ogni
+                tanto per un guasto grave, il costo è trascurabile. Se succede migliaia di volte al minuto perché usi
+                <code>NotFoundException</code> per gestire una ricerca senza risultati, stai bruciando risorse.
+            </p>
+
+            <p>Ma il danno peggiore non è nelle prestazioni. È nell'<strong>onestà dell'architettura</strong>. Guarda
+                questa firma:</p>
+
+            <pre><code class="language-csharp">public Task&lt;QuoteDto&gt; GenerateQuoteAsync(QuoteRequest request, CancellationToken ct);</code></pre>
+
+            <p>Cosa ti dice questo metodo? Ti promette che, dandogli una <code>QuoteRequest</code>, ti restituirà un
+                <code>QuoteDto</code>. Non ti dice che potrebbe fallire se la partita IVA non è valida, se il listino
+                prezzi è scaduto o se il server del fornitore non risponde. Per saperlo devi aprire l'implementazione,
+                leggerti tutte le dipendenze a cascata e sperare di aver intercettato ogni possibile <code>throw</code>
+                nascosto nei bassifondi del codice. <strong>Una firma così mente al chiamante.</strong>
+            </p>
+
+            <div class="m3-callout my-4">
+                <h5 class="h6 fw-bold text-dark mb-2"><i class="fas fa-compass text-primary me-2"></i>La regola di
+                    confine tra Dominio e Bug</h5>
+                <ul class="mb-0 small">
+                    <li class="mb-1"><strong>Fallimenti prevedibili (Dominio e Integrazione):</strong> input non validi,
+                        stato non coerente, record mancante, API esterna irraggiungibile. Fanno parte del normale
+                        funzionamento e vanno resi <strong>espliciti nella firma</strong> tramite
+                        <code>Result&lt;T&gt;</code>.
+                    </li>
+                    <li><strong>Guasti catastrofici (Bug e Crash irreversibili):</strong>
+                        <code>NullReferenceException</code> per un errore di programmazione, disco pieno, memoria
+                        esaurita. Qui il sistema <em>deve</em> fermarsi e far scattare gli allarmi.
+                    </li>
+                </ul>
+            </div>
+
+            <hr>
+
+            <h3 id="result-pattern-csharp">3. Il Result Pattern: contratti onesti senza dipendenze esterne</h3>
+
+            <p>Per rendere espliciti i fallimenti prevedibili non serve installare subito librerie pesanti. Possiamo
+                costruire un'implementazione pulita, immutabile e <em>production-ready</em> in meno di settanta righe
+                di C#.</p>
+
+            <p>Partiamo dalla definizione dell'errore di dominio tramite un <code>sealed record</code>:</p>
+
+            <pre><code class="language-csharp">namespace Workshop.Core.Common;
+
+public sealed record Error(string Code, string Message, ErrorType Type)
+{
+    public static readonly Error None = new(string.Empty, string.Empty, ErrorType.None);
+
+    public static Error Validation(string code, string message) =&gt;
+        new(code, message, ErrorType.Validation);
+
+    public static Error NotFound(string code, string message) =&gt;
+        new(code, message, ErrorType.NotFound);
+
+    public static Error Conflict(string code, string message) =&gt;
+        new(code, message, ErrorType.Conflict);
+
+    public static Error ExternalFailure(string code, string message) =&gt;
+        new(code, message, ErrorType.ExternalFailure);
+}
+
+public enum ErrorType
+{
+    None = 0,
+    Validation = 1,
+    NotFound = 2,
+    Conflict = 3,
+    ExternalFailure = 4
+}</code></pre>
+
+            <p>Ora costruiamo il contenitore <code>Result&lt;T&gt;</code>. Nota una scelta architetturale precisa:
+                invece di usare uno <code>struct</code>, usiamo una <code>sealed class</code> con costruttore
+                <code>private</code>. In C#, qualsiasi <code>struct</code> possiede un costruttore implicito senza
+                parametri (<code>default(Result&lt;T&gt;)</code>) che lascerebbe <code>IsSuccess</code> a
+                <code>false</code> e <code>Error</code> a <code>null</code>, violando l'invariante dell'oggetto. Con una
+                classe sigillata e factory method statici, garantiamo che un <code>Result&lt;T&gt;</code> possa nascere
+                <strong>solo in due stati validi</strong>: successo con valore oppure fallimento con errore valorizzato.
+            </p>
+
+            <pre><code class="language-csharp">namespace Workshop.Core.Common;
+
+public sealed class Result&lt;T&gt;
+{
+    private readonly T? _value;
+
+    private Result(T value)
+    {
+        IsSuccess = true;
+        _value = value;
+        Error = Error.None;
+    }
+
+    private Result(Error error)
+    {
+        if (error == Error.None)
+            throw new ArgumentException("Un risultato fallito deve contenere un errore valido.", nameof(error));
+
+        IsSuccess = false;
+        _value = default;
+        Error = error;
+    }
+
+    public bool IsSuccess { get; }
+    public bool IsFailure =&gt; !IsSuccess;
+    public Error Error { get; }
+
+    public T Value =&gt; IsSuccess
+        ? _value!
+        : throw new InvalidOperationException($"Impossibile accedere a Value su un risultato fallito: {Error.Code}");
+
+    public static Result&lt;T&gt; Success(T value) =&gt; new(value);
+    public static Result&lt;T&gt; Failure(Error error) =&gt; new(error);
+
+    public TResult Match&lt;TResult&gt;(
+        Func&lt;T, TResult&gt; onSuccess,
+        Func&lt;Error, TResult&gt; onFailure) =&gt;
+        IsSuccess ? onSuccess(_value!) : onFailure(Error);
+
+    public static implicit operator Result&lt;T&gt;(T value) =&gt; Success(value);
+    public static implicit operator Result&lt;T&gt;(Error error) =&gt; Failure(error);
+}</code></pre>
+
+            <p>Gli operatori impliciti (<code>implicit operator</code>) rendono l'uso quotidiano scorrevole quanto un
+                ritorno normale, ma con tutta la sicurezza del compilatore. Usa il selettore qui sotto per confrontare
+                come cambia un endpoint ASP.NET Core Minimal API:</p>
+
+            <!-- SWITCH INTERATTIVO M3 PRIMA / DOPO -->
+            <div class="m3-code-switcher" id="codeSwitcherBox">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                    <span class="small fw-bold text-uppercase text-muted" style="letter-spacing: 0.05em;">
+                        <i class="fas fa-code-branch me-1"></i>Confronto Endpoint Minimal API
+                    </span>
+                    <div class="m3-segmented-group mb-0" role="tablist" aria-label="Confronto codice Prima e Dopo">
+                        <button type="button" class="m3-seg-btn active" data-target="before" role="tab"
+                            aria-selected="true">
+                            <i class="fas fa-times-circle"></i> Prima: try-catch a cascata
+                        </button>
+                        <button type="button" class="m3-seg-btn" data-target="after" role="tab" aria-selected="false">
+                            <i class="fas fa-check-circle"></i> Dopo: Result&lt;T&gt; + RFC 7807
+                        </button>
+                    </div>
+                </div>
+
+                <div class="m3-code-pane active" data-pane="before">
+                    <p class="small text-muted mb-2">
+                        L'endpoint deve indovinare quali eccezioni potrebbero esplodere nei livelli sottostanti. Il
+                        <code>catch (Exception)</code> finale nasconde qualsiasi anomalia imprevista.
+                    </p>
+                    <pre class="mb-0"><code class="language-csharp">app.MapPost("/api/quotes", async (QuoteRequest request, IQuoteService service, CancellationToken ct) =&gt;
+{
+    try
+    {
+        var quote = await service.GenerateQuoteAsync(request, ct);
+        return Results.Ok(quote);
+    }
+    catch (ValidationException ex)
+    {
+        return Results.BadRequest(new { error = ex.Message });
+    }
+    catch (SupplierUnavailableException)
+    {
+        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    }
+    catch (Exception)
+    {
+        // Il classico nastro isolante nero sulla spia
+        return Results.Problem("Errore generico");
+    }
+});</code></pre>
+                </div>
+
+                <div class="m3-code-pane" data-pane="after">
+                    <p class="small text-muted mb-2">
+                        Nessun <code>try-catch</code> nell'endpoint: la firma restituisce
+                        <code>Result&lt;QuoteDto&gt;</code> e <code>Match</code> traduce in modo deterministico in
+                        <code>TypedResults</code>.
+                    </p>
+                    <pre class="mb-0"><code class="language-csharp">app.MapPost("/api/quotes", async (
+    QuoteRequest request,
+    IQuoteService service,
+    CancellationToken ct) =&gt;
+{
+    Result&lt;QuoteDto&gt; result = await service.GenerateQuoteAsync(request, ct);
+
+    return result.Match&lt;IResult&gt;(
+        onSuccess: quote =&gt; TypedResults.Ok(quote),
+        onFailure: error =&gt; error.ToProblemDetails());
+})
+.Produces&lt;QuoteDto&gt;(StatusCodes.Status200OK)
+.ProducesProblem(StatusCodes.Status400BadRequest)
+.ProducesProblem(StatusCodes.Status503ServiceUnavailable);</code></pre>
+                </div>
+            </div>
+
+            <p>Dove l'extension method <code>ToProblemDetails()</code> centralizza una volta per tutte la traduzione
+                tra gli errori di dominio e gli status code HTTP standard:</p>
+
+            <pre><code class="language-csharp">public static class ErrorHttpExtensions
+{
+    public static IResult ToProblemDetails(this Error error)
+    {
+        var statusCode = error.Type switch
+        {
+            ErrorType.Validation =&gt; StatusCodes.Status400BadRequest,
+            ErrorType.NotFound =&gt; StatusCodes.Status404NotFound,
+            ErrorType.Conflict =&gt; StatusCodes.Status409Conflict,
+            ErrorType.ExternalFailure =&gt; StatusCodes.Status503ServiceUnavailable,
+            _ =&gt; StatusCodes.Status500InternalServerError
+        };
+
+        return TypedResults.Problem(
+            title: error.Code,
+            detail: error.Message,
+            statusCode: statusCode);
+    }
+}</code></pre>
+
+            <hr>
+
+            <h3 id="polly-http-resilience">4. Quando il problema è fuori dalla tua officina: Polly e Http.Resilience
+            </h3>
+
+            <figure class="figure w-100 my-4">
+                <svg viewBox="0 0 920 340" width="100%" height="auto" role="img"
+                    aria-labelledby="svgResilienceTitle svgResilienceDesc" xmlns="http://www.w3.org/2000/svg"
+                    style="font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; display: block; border-radius: 16px;">
+                    <title id="svgResilienceTitle">Flusso architetturale Polly v8 e Result Pattern in C#</title>
+                    <desc id="svgResilienceDesc">Schema del passaggio dalla chiamata applicativa attraverso la pipeline
+                        Polly (Timeout, Retry con Jitter, Circuit Breaker) fino al confine infrastrutturale che
+                        restituisce Result.Success o Result.Failure.</desc>
+
+                    <defs>
+                        <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
+                            orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#1a56db" />
+                        </marker>
+                        <marker id="arrowGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
+                            orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#059669" />
+                        </marker>
+                        <marker id="arrowAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6"
+                            orient="auto-start-reverse">
+                            <path d="M 0 1 L 10 5 L 0 9 z" fill="#d97706" />
+                        </marker>
+                    </defs>
+
+                    <!-- Sfondo scheda M3 -->
+                    <rect x="0" y="0" width="920" height="340" rx="16" fill="#f8fafc" stroke="#cbd5e1"
+                        stroke-width="1.5" />
+
+                    <!-- Intestazione -->
+                    <text x="28" y="34" font-size="12.5" font-weight="700" letter-spacing="0.8" fill="#475569">
+                        ARCHITETTURA RESILIENTE // POLLY v8 + RESULT&lt;T&gt;
+                    </text>
+                    <text x="892" y="34" text-anchor="end" font-size="11.5" font-weight="700" fill="#d97706">
+                        ZERO ECCEZIONI NEL DOMINIO
+                    </text>
+
+                    <!-- NODO 1: APPLICATION LAYER -->
+                    <rect x="28" y="85" width="165" height="170" rx="12" fill="#ffffff" stroke="#1a56db"
+                        stroke-width="2" />
+                    <text x="110.5" y="114" text-anchor="middle" font-size="10.5" font-weight="700" letter-spacing="0.6"
+                        fill="#1a56db">APPLICATION</text>
+                    <text x="110.5" y="140" text-anchor="middle" font-size="15.5" font-weight="700"
+                        fill="#0f172a">QuoteService</text>
+                    <text x="110.5" y="164" text-anchor="middle" font-size="12" fill="#475569">Chiama il client</text>
+                    <text x="110.5" y="182" text-anchor="middle" font-size="12" fill="#475569">senza try-catch</text>
+                    <rect x="46" y="203" width="129" height="28" rx="14" fill="#dbeafe" />
+                    <text x="110.5" y="221" text-anchor="middle" font-size="11.5" font-weight="700"
+                        fill="#1e3a8a">Task&lt;Result&lt;T&gt;&gt;</text>
+
+                    <!-- Freccia 1 -> 2 -->
+                    <line x1="193" y1="170" x2="230" y2="170" stroke="#1a56db" stroke-width="2.2"
+                        marker-end="url(#arrowBlue)" />
+
+                    <!-- NODO 2: POLLY PIPELINE -->
+                    <rect x="235" y="62" width="330" height="225" rx="14" fill="#ffffff" stroke="#d97706"
+                        stroke-width="2" />
+                    <text x="400" y="87" text-anchor="middle" font-size="11.5" font-weight="700" letter-spacing="0.6"
+                        fill="#b45309">
+                        POLLY v8 RESILIENCE PIPELINE
+                    </text>
+
+                    <rect x="255" y="101" width="290" height="33" rx="8" fill="#fffbeb" stroke="#fde68a" />
+                    <text x="400" y="122" text-anchor="middle" font-size="12" font-weight="600" fill="#78350f">1. Total
+                        Request Timeout (10s)</text>
+
+                    <rect x="255" y="142" width="290" height="33" rx="8" fill="#fffbeb" stroke="#fde68a" />
+                    <text x="400" y="163" text-anchor="middle" font-size="12" font-weight="600" fill="#78350f">2. Retry
+                        + Exponential Backoff &amp; Jitter</text>
+
+                    <rect x="255" y="183" width="290" height="46" rx="8" fill="#fef2f2" stroke="#fecaca" />
+                    <text x="400" y="202" text-anchor="middle" font-size="12" font-weight="700" fill="#991b1b">3.
+                        Circuit Breaker</text>
+                    <text x="400" y="220" text-anchor="middle" font-size="10.5" font-weight="600" fill="#b91c1c">CLOSED
+                        &rarr; OPEN (Fail-Fast) &rarr; HALF-OPEN</text>
+
+                    <rect x="255" y="237" width="290" height="33" rx="8" fill="#f1f5f9" stroke="#cbd5e1" />
+                    <text x="400" y="258" text-anchor="middle" font-size="12" font-weight="600" fill="#334155">4.
+                        Attempt Timeout (3s) &rarr; API Esterna</text>
+
+                    <!-- CONFINE INFRASTRUTTURALE -->
+                    <line x1="600" y1="62" x2="600" y2="294" stroke="#64748b" stroke-width="2" stroke-dasharray="6,4" />
+                    <text x="600" y="317" text-anchor="middle" font-size="11.5" font-weight="700" fill="#475569">
+                        Confine Infrastructure (traduce BrokenCircuit / Timeout in Result&lt;T&gt;)
+                    </text>
+
+                    <!-- Frecce Railway Track -->
+                    <line x1="565" y1="122" x2="633" y2="122" stroke="#059669" stroke-width="2.2"
+                        marker-end="url(#arrowGreen)" />
+                    <line x1="565" y1="228" x2="633" y2="228" stroke="#d97706" stroke-width="2.2"
+                        marker-end="url(#arrowAmber)" />
+
+                    <!-- BINARIO VERDE: SUCCESS -->
+                    <rect x="638" y="78" width="254" height="86" rx="12" fill="#ecfdf5" stroke="#059669"
+                        stroke-width="2" />
+                    <text x="765" y="105" text-anchor="middle" font-size="14" font-weight="700"
+                        fill="#065f46">Result&lt;T&gt;.Success(value)</text>
+                    <text x="765" y="126" text-anchor="middle" font-size="11.5" fill="#047857">Dati validati pronti per
+                        il dominio</text>
+                    <text x="765" y="146" text-anchor="middle" font-size="11" font-weight="700" fill="#059669">Minimal
+                        API &rarr; 200 OK</text>
+
+                    <!-- BINARIO AMBRA: FAILURE -->
+                    <rect x="638" y="182" width="254" height="92" rx="12" fill="#fffbeb" stroke="#d97706"
+                        stroke-width="2" />
+                    <text x="765" y="209" text-anchor="middle" font-size="14" font-weight="700"
+                        fill="#92400e">Result&lt;T&gt;.Failure(error)</text>
+                    <text x="765" y="230" text-anchor="middle" font-size="11.5" fill="#b45309">ErrorType:
+                        ExternalFailure / NotFound</text>
+                    <text x="765" y="250" text-anchor="middle" font-size="11" font-weight="700" fill="#d97706">Minimal
+                        API &rarr; RFC 7807 ProblemDetails</text>
+                </svg>
+                <figcaption class="figure-caption text-center mt-2">
+                    <em>Il confine infrastrutturale assorbe le eccezioni di Polly e instrada il flusso su due binari
+                        espliciti verso l'Application layer.</em>
+                </figcaption>
+            </figure>
+
+            <p>Finché resti dentro i confini del tuo dominio, <code>Result&lt;T&gt;</code> ti dà il controllo totale.
+                Ma appena il tuo backend attraversa la rete per interrogare un servizio esterno — l'API di un fornitore
+                ricambi, un gateway di pagamento, un modello AI o un bridge verso un PLC — entri in territorio ostile.
+            </p>
+
+            <p>La rete non è affidabile. I pacchetti si perdono, i DNS rallentano, i server remoti vanno in
+                sovraccarico. Se lasci un <code>HttpClient</code> nudo a fare chiamate senza protezioni, basta che un
+                servizio esterno impieghi 30 secondi a rispondere per esaurire i thread disponibili e tirare giù tutto
+                il tuo backend per effetto domino.</p>
+
+            <p>In .NET moderno, la risposta standard si chiama
+                <strong><code>Microsoft.Extensions.Http.Resilience</code></strong>,
+                costruita sopra <strong>Polly v8</strong> e integrata nativamente nella Dependency Injection. Una
+                pipeline di resilienza ben tarata applica quattro difese in sequenza precisa:
+            </p>
+
+            <div class="row g-3 my-4">
+                <div class="col-md-6">
+                    <div class="pipeline-step">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="pipeline-step-badge">1</span>
+                            <strong class="text-dark">Total Request Timeout</strong>
+                        </div>
+                        <p class="small text-muted mb-0">Il tempo massimo assoluto che il chiamante è disposto ad
+                            aspettare, inclusi tutti gli eventuali tentativi di retry. Evita che una richiesta resti
+                            appesa all'infinito.</p>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="pipeline-step">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="pipeline-step-badge">2</span>
+                            <strong class="text-dark">Retry + Exponential Backoff &amp; Jitter</strong>
+                        </div>
+                        <p class="small text-muted mb-0">In caso di singhiozzo temporaneo (es. HTTP 503), riprova
+                            aumentando l'attesa (200ms &rarr; 400ms &rarr; 800ms) con un ritardo casuale
+                            (<em>jitter</em>) per evitare l'effetto valanga sul server remoto.</p>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="pipeline-step">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="pipeline-step-badge">3</span>
+                            <strong class="text-dark">Circuit Breaker (Closed / Open / Half-Open)</strong>
+                        </div>
+                        <p class="small text-muted mb-0">Il magnetotermico del quadro elettrico: dopo N fallimenti
+                            consecutivi apre il circuito (<strong>OPEN</strong>) bloccando le chiamate in 1 ms
+                            (<em>fail-fast</em>). Dopo il cooldown testa la linea con una sonda
+                            (<strong>HALF-OPEN</strong>).</p>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="pipeline-step">
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="pipeline-step-badge">4</span>
+                            <strong class="text-dark">Attempt Timeout</strong>
+                        </div>
+                        <p class="small text-muted mb-0">Il limite di tempo concesso a ogni singolo tentativo
+                            individuale dentro il ciclo di retry, così un tentativo bloccato viene interrotto subito
+                            per lasciare spazio al successivo.</p>
+                    </div>
+                </div>
+            </div>
+
+            <hr>
+
+            <h3 id="banco-prova-interattivo">5. Banco Prova: metti sotto stress la linea</h3>
+
+            <p>Prima di vedere il cablaggio in C#, verifica con i tuoi occhi cosa succede ai tempi di risposta e alla
+                stabilità quando un servizio esterno inizia a perdere colpi. Abbassa l'affidabilità al
+                <strong>25%</strong>,
+                lancia una raffica di 5 richieste con <strong>Polly + Result&lt;T&gt;</strong> attivi e poi ripeti il
+                test disattivando la protezione.
+            </p>
+
+            <!-- BANCO PROVA INTERATTIVO: RESULT PATTERN & CIRCUIT BREAKER -->
+            <section class="bp-res-wrapper" aria-label="Banco Prova Interattivo Resilienza e Result Pattern">
+                <div class="bp-res-header">
+                    <div class="bp-res-title-group">
+                        <span class="bp-res-badge">BANCO PROVA // DIAGNOSTICA DI RETE</span>
+                        <h4 class="bp-res-title">Simulatore Circuit Breaker &amp; Result&lt;T&gt;</h4>
+                    </div>
+                    <div class="bp-res-circuit-indicator" id="bpCircuitBadge" data-state="CLOSED">
+                        <span class="bp-res-led"></span>
+                        <span id="bpCircuitText">CIRCUITO: CLOSED (OPERATIVO)</span>
+                    </div>
+                </div>
+
+                <p class="bp-res-intro">
+                    Regola l'affidabilità del servizio esterno, lancia una raffica di richieste e osserva la differenza
+                    tra un approccio <code>try-catch</code> tradizionale e una pipeline protetta da
+                    <strong>Polly + Result Pattern</strong>.
+                </p>
+
+                <!-- PANNELLO CONTROLLI -->
+                <div class="bp-res-controls">
+                    <div class="bp-res-control-box">
+                        <div class="bp-res-label-row">
+                            <label for="bpReliabilitySlider" class="fw-semibold mb-0">Affidabilità API Esterna</label>
+                            <strong id="bpReliabilityValue" class="bp-res-mono">65%</strong>
+                        </div>
+                        <input type="range" id="bpReliabilitySlider" min="0" max="100" value="65" step="5" />
+                        <div class="bp-res-range-hints">
+                            <span>0% (Down)</span>
+                            <span>50% (Instabile)</span>
+                            <span>100% (Stabile)</span>
+                        </div>
+                    </div>
+
+                    <div class="bp-res-control-box bp-res-toggle-box">
+                        <label class="bp-res-switch-label" for="bpPollyToggle">
+                            <input type="checkbox" id="bpPollyToggle" checked />
+                            <span class="bp-res-switch-slider"></span>
+                            <span class="bp-res-switch-text">
+                                <strong>Polly + Result&lt;T&gt; Attivi</strong>
+                                <small id="bpModeSubtext">Retry (1x), Circuit Breaker (3 KO) e Fail-Fast</small>
+                            </span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- PULSANTI AZIONE -->
+                <div class="bp-res-actions">
+                    <button type="button" id="bpBtnSingle" class="bp-res-btn bp-res-btn-primary">
+                        <i class="fas fa-play me-1"></i> Invia 1 Richiesta
+                    </button>
+                    <button type="button" id="bpBtnBurst" class="bp-res-btn bp-res-btn-secondary">
+                        <i class="fas fa-bolt me-1"></i> Spara Raffica (5 req)
+                    </button>
+                    <button type="button" id="bpBtnReset" class="bp-res-btn bp-res-btn-ghost">
+                        <i class="fas fa-rotate-left me-1"></i> Reset Banco
+                    </button>
+                </div>
+
+                <!-- TELEMETRIA IN TEMPO REALE -->
+                <div class="bp-res-telemetry">
+                    <div class="bp-res-metric">
+                        <span class="bp-res-metric-label">Result.Success</span>
+                        <span class="bp-res-metric-val bp-res-ok" id="bpStatOk">0</span>
+                    </div>
+                    <div class="bp-res-metric">
+                        <span class="bp-res-metric-label">Result.Failure (Gestiti)</span>
+                        <span class="bp-res-metric-val bp-res-warn" id="bpStatHandled">0</span>
+                    </div>
+                    <div class="bp-res-metric">
+                        <span class="bp-res-metric-label">Timeout / Crash</span>
+                        <span class="bp-res-metric-val bp-res-err" id="bpStatCrash">0</span>
+                    </div>
+                    <div class="bp-res-metric">
+                        <span class="bp-res-metric-label">Latenza Media</span>
+                        <span class="bp-res-metric-val bp-res-mono" id="bpStatLatency">0 ms</span>
+                    </div>
+                </div>
+
+                <!-- ISPEZIONE CONTRATTO C# + LOG DIAGNOSTICO -->
+                <div class="bp-res-output-grid">
+                    <div class="bp-res-panel">
+                        <div class="bp-res-panel-header">Contratto restituito al chiamante (C#)</div>
+                        <pre class="bp-res-code" id="bpContractPreview">// In attesa di una chiamata...
+Result&lt;QuoteDto&gt; result = await _service.GetQuoteAsync();</pre>
+                    </div>
+
+                    <div class="bp-res-panel">
+                        <div class="bp-res-panel-header">
+                            <span>Log Telemetria Linea</span>
+                            <span id="bpBreakerTimer" class="bp-res-timer"></span>
+                        </div>
+                        <div class="bp-res-log" id="bpConsoleLog" role="log" aria-live="polite">
+                            <div class="bp-res-log-entry bp-log-info">[INIT] Banco prova pronto. Soglia Circuit Breaker:
+                                3 fallimenti consecutivi.</div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <hr>
+
+            <h3 id="cablaggio-program-cs">6. Cablaggio reale in Program.cs e confine infrastrutturale</h3>
+
+            <p>Portiamo ora questo comportamento dentro un'applicazione .NET reale. Installiamo il pacchetto ufficiale
+                Microsoft:</p>
+
+            <pre><code class="language-bash">dotnet add package Microsoft.Extensions.Http.Resilience</code></pre>
+
+            <p>In <code>Program.cs</code>, registriamo il client tipizzato agganciando
+                <code>AddStandardResilienceHandler()</code>. Questo singolo metodo configura l'intera catena secondo le
+                linee guida ufficiali, permettendoci di tarare le soglie sul nostro caso d'uso:
+            </p>
+
+            <pre><code class="language-csharp">using Microsoft.Extensions.Http.Resilience;
+using Polly;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services.AddHttpClient&lt;ISupplierPriceClient, SupplierPriceClient&gt;(client =&gt;
+{
+    client.BaseAddress = new Uri(builder.Configuration["SupplierApi:BaseUrl"]!);
+    client.Timeout = Timeout.InfiniteTimeSpan; // Delegato alla pipeline Polly
+})
+.AddStandardResilienceHandler(options =&gt;
+{
+    // 1. Timeout massimo complessivo della richiesta (inclusi retry)
+    options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(10);
+
+    // 2. Retry con Exponential Backoff + Jitter
+    options.Retry.MaxRetryAttempts = 2;
+    options.Retry.Delay = TimeSpan.FromMilliseconds(300);
+    options.Retry.BackoffType = DelayBackoffType.Exponential;
+    options.Retry.UseJitter = true;
+
+    // 3. Circuit Breaker: scatta se almeno il 50% delle chiamate fallisce su minimo 5 richieste
+    options.CircuitBreaker.FailureRatio = 0.5;
+    options.CircuitBreaker.MinimumThroughput = 5;
+    options.CircuitBreaker.SamplingDuration = TimeSpan.FromSeconds(15);
+    options.CircuitBreaker.BreakDuration = TimeSpan.FromSeconds(20);
+
+    // 4. Timeout del singolo tentativo
+    options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(3);
+});</code></pre>
+
+            <h4 class="h5 fw-bold mt-4 mb-3">Tradurre le eccezioni Polly sul confine infrastrutturale</h4>
+
+            <p>C'è un dettaglio che molti dimenticano quando introducono Polly: <strong>Polly lavora comunque con le
+                    eccezioni</strong>. Quando il circuito è aperto o tutti i retry falliscono, la pipeline lancia
+                <code>BrokenCircuitException</code> o <code>TimeoutRejectedException</code>.
+            </p>
+
+            <p>Se lasci uscire queste eccezioni dal client HTTP, hai inquinato il tuo dominio con dettagli
+                infrastrutturali. Il posto giusto per catturarle è <strong>esattamente sul confine del layer
+                    Infrastructure</strong>, traducendole in un <code>Result&lt;T&gt;</code> pulito prima che
+                risalgano verso l'Application layer:</p>
+
+            <pre><code class="language-csharp">using System.Net.Http.Json;
+using Polly.CircuitBreaker;
+using Polly.Timeout;
+using Workshop.Core.Common;
+
+namespace Workshop.Infrastructure.Suppliers;
+
+public sealed class SupplierPriceClient(
+    HttpClient httpClient,
+    ILogger&lt;SupplierPriceClient&gt; logger) : ISupplierPriceClient
+{
+    public async Task&lt;Result&lt;decimal&gt;&gt; GetPartPriceAsync(string partCode, CancellationToken ct)
+    {
+        try
+        {
+            using var response = await httpClient.GetAsync($"/api/parts/{Uri.EscapeDataString(partCode)}", ct);
+
+            if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+            {
+                return Error.NotFound("PART_NOT_FOUND", $"Ricambio '{partCode}' non presente a listino.");
+            }
+
+            if (!response.IsSuccessStatusCode)
+            {
+                return Error.ExternalFailure("SUPPLIER_HTTP_ERROR", $"Il fornitore ha risposto con {(int)response.StatusCode}.");
+            }
+
+            var payload = await response.Content.ReadFromJsonAsync&lt;PartPriceResponse&gt;(ct);
+            return payload is not null
+                ? Result&lt;decimal&gt;.Success(payload.UnitPrice)
+                : Error.ExternalFailure("SUPPLIER_INVALID_PAYLOAD", "Risposta del fornitore vuota o malformata.");
+        }
+        catch (BrokenCircuitException ex)
+        {
+            logger.LogWarning(ex, "Circuit breaker aperto verso l'API fornitore per il codice {PartCode}", partCode);
+            return Error.ExternalFailure("SUPPLIER_CIRCUIT_OPEN", "Listino fornitore temporaneamente isolato per instabilità.");
+        }
+        catch (TimeoutRejectedException ex)
+        {
+            logger.LogWarning(ex, "Timeout superato verso l'API fornitore per il codice {PartCode}", partCode);
+            return Error.ExternalFailure("SUPPLIER_TIMEOUT", "Il server del fornitore non ha risposto nei tempi previsti.");
+        }
+        catch (HttpRequestException ex)
+        {
+            logger.LogError(ex, "Errore di rete verso l'API fornitore per il codice {PartCode}", partCode);
+            return Error.ExternalFailure("SUPPLIER_NETWORK_ERROR", "Impossibile contattare il server del fornitore.");
+        }
+    }
+
+    private sealed record PartPriceResponse(string Code, decimal UnitPrice);
+}</code></pre>
+
+            <div class="alert alert-secondary border-start border-4 border-primary shadow-sm my-4 p-4">
+                <i class="fas fa-lightbulb text-primary me-2"></i>
+                Nota che non c'è nessun <code>catch (Exception)</code> pigliatutto: se si verifica un bug imprevisto nel
+                codice o viene annullato il <code>CancellationToken</code> dell'utente
+                (<code>OperationCanceledException</code>), l'eccezione prosegue il suo corso naturale. Il resto
+                dell'applicazione non sa nemmeno che esista Polly: riceve un <code>Result&lt;decimal&gt;</code> e decide
+                serenamente se applicare un prezzo di fallback o avvisare l'operatore.
+            </div>
+
+            <h4 class="h5 fw-bold mt-4 mb-3">Collaudare il confine con xUnit</h4>
+
+            <p>Come abbiamo visto nell'articolo dedicato al banco di collaudo con xUnit, un client costruito così si
+                testa in pochi millisecondi senza tirare su alcun server esterno, iniettando un
+                <code>HttpMessageHandler</code> stub:
+            </p>
+
+            <pre><code class="language-csharp">[Fact]
+public async Task GetPartPriceAsync_WhenSupplierReturns404_ReturnsNotFoundResult()
+{
+    // Arrange
+    var handler = new StubHttpMessageHandler(_ =&gt; new HttpResponseMessage(System.Net.HttpStatusCode.NotFound));
+    var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://supplier.test") };
+    var sut = new SupplierPriceClient(httpClient, NullLogger&lt;SupplierPriceClient&gt;.Instance);
+
+    // Act
+    var result = await sut.GetPartPriceAsync("FLT-990", CancellationToken.None);
+
+    // Assert
+    Assert.True(result.IsFailure);
+    Assert.Equal(ErrorType.NotFound, result.Error.Type);
+    Assert.Equal("PART_NOT_FOUND", result.Error.Code);
+}</code></pre>
+
+            <hr>
+
+            <h3 id="regole-ingaggio">7. Regole di ingaggio: quando fermarsi prima dell'over-engineering</h3>
+
+            <p>In meccanica come nel software, usare una chiave dinamometrica calibrata al Newton-metro per stringere
+                il tappo di plastica della vaschetta lavavetri non ti rende un professionista migliore: ti fa solo
+                perdere tempo. Ecco una bussola rapida per decidere quale strumento tirare fuori dal carrello:</p>
+
+            <div class="rules-table-wrapper my-4">
+                <table class="table table-hover rules-table">
+                    <colgroup>
+                        <col class="col-scenario">
+                        <col class="col-tool">
+                        <col class="col-why">
+                    </colgroup>
+                    <thead>
+                        <tr>
+                            <th scope="col">Scenario</th>
+                            <th scope="col">Strumento consigliato</th>
+                            <th scope="col">Perché</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td class="cell-scenario">Ricerca semplice dove "nessun risultato" è normale (es. filtro di
+                                ricerca)</td>
+                            <td class="cell-tool"><code>T?</code> o <code>IReadOnlyList&lt;T&gt;</code> vuota</td>
+                            <td class="cell-why text-muted">Non c'è alcun errore da descrivere: l'assenza è un dato
+                                valido.</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-scenario">Regola di business violata o stato non valido (es. preventivo già
+                                chiuso)</td>
+                            <td class="cell-tool"><code>Result&lt;T&gt;</code></td>
+                            <td class="cell-why text-muted">Il chiamante deve sapere <em>perché</em> l'operazione non è
+                                passata e reagire di conseguenza.</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-scenario">Chiamate HTTP esterne, code messaggi, gateway AI, dispositivi di
+                                campo</td>
+                            <td class="cell-tool"><code>Http.Resilience</code> (Polly) + <code>Result&lt;T&gt;</code>
+                            </td>
+                            <td class="cell-why text-muted">La rete è inaffidabile per natura: servono timeout, retry
+                                con jitter e circuit breaker.</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-scenario">Query locale su database in-process (es. SQLite)</td>
+                            <td class="cell-tool">Nessun Circuit Breaker</td>
+                            <td class="cell-why text-muted">Se SQLite locale è giù, il processo stesso è compromesso:
+                                inutile aprire un circuito.</td>
+                        </tr>
+                        <tr>
+                            <td class="cell-scenario">Bug di programmazione o configurazione critica mancante all'avvio
+                            </td>
+                            <td class="cell-tool"><code>Exception</code> nativa</td>
+                            <td class="cell-why text-muted">Il sistema deve fermarsi subito e segnalare l'anomalia agli
+                                sviluppatori.</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <p>Un sistema resiliente non è un sistema che non sbaglia mai. È un sistema che non mente sulle proprie
+                vulnerabilità, isola i guasti prima che si propaghino e ti permette di continuare a viaggiare anche
+                quando il meteo sul passo cambia all'improvviso.</p>
+
+            <!-- FONTI -->
+            <div class="sources-box">
+                <h6><i class="fas fa-book-open me-1"></i>Fonti e Approfondimenti</h6>
+                <a href="https://learn.microsoft.com/en-us/dotnet/core/resilience/http-resilience" target="_blank"
+                    rel="noopener">
+                    <i class="fas fa-external-link-alt"></i>
+                    Microsoft Docs — Build resilient HTTP apps: Key development patterns
+                </a>
+                <a href="https://www.pollydocs.org/" target="_blank" rel="noopener">
+                    <i class="fas fa-external-link-alt"></i>
+                    Polly v8 Documentation — Resilience pipelines and strategies for .NET
+                </a>
+                <a href="https://datatracker.ietf.org/doc/html/rfc7807" target="_blank" rel="noopener">
+                    <i class="fas fa-external-link-alt"></i>
+                    IETF RFC 7807 — Problem Details for HTTP APIs
+                </a>
+            </div>
+
+            <div id="firma-placeholder"></div>
+        </div>
+    </div>
+
+    <!-- PROSSIMAMENTE -->
+    <div class="article-container mt-2 mb-5">
+        <div class="article-content">
+            <div class="card border-0 shadow-sm"
+                style="background: linear-gradient(135deg, #808ea8, #55789b); border-radius: 16px;">
+                <div class="card-body p-4 text-white">
+                    <h5 class="fw-bold mb-2"><i class="fas fa-road me-2 text-warning"></i>Prossimamente...</h5>
+                    <p class="mb-0" style="color: #aed6f1;">
+                        Apriremo il cofano di <strong>PreventivoAi</strong>, il micro-SaaS in .NET a cui sto lavorando
+                        per trasformare messaggi e vocali d'officina in preventivi PDF pronti da inviare: vedremo come
+                        organizzarlo con la <strong>Vertical Slice Architecture</strong>, tra meno cartelle vuote, più
+                        coesione per funzionalità e zero over-engineering.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <a href="../../blog/development.html" class="btn btn-hero" id="backToDevelopment">
+        &larr; Torna indietro
+    </a>
+
+    <div id="footer-placeholder" class="mt-auto"></div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-core.min.js"></script>
+    <script
+        src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/plugins/autoloader/prism-autoloader.min.js"></script>
+
+    <script>
+        async function loadFragment(id, url) {
+            try {
+                const res = await fetch(url);
+                if (res.ok) document.getElementById(id).innerHTML = await res.text();
+            } catch (_) { /* fragment non disponibile in locale */ }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadFragment('header-placeholder', '../../header.html');
+            loadFragment('footer-placeholder', '../../footer.html');
+            loadFragment('firma-placeholder', '../../firma.html');
+
+            // Switch Prima / Dopo (Material 3 Segmented Button)
+            const switcher = document.getElementById('codeSwitcherBox');
+            if (switcher) {
+                const buttons = switcher.querySelectorAll('.m3-seg-btn');
+                const panes = switcher.querySelectorAll('.m3-code-pane');
+
+                buttons.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        const target = btn.getAttribute('data-target');
+                        buttons.forEach(b => {
+                            b.classList.remove('active');
+                            b.setAttribute('aria-selected', 'false');
+                        });
+                        btn.classList.add('active');
+                        btn.setAttribute('aria-selected', 'true');
+
+                        panes.forEach(pane => {
+                            pane.classList.toggle('active', pane.getAttribute('data-pane') === target);
+                        });
+                    });
+                });
+            }
+        });
+
+        // Reading Progress Bar + Back Button
+        window.addEventListener('scroll', () => {
+            const backBtn = document.getElementById('backToDevelopment');
+            if (backBtn) {
+                backBtn.style.display = window.scrollY > 400 ? 'block' : 'none';
+            }
+
+            const progressBar = document.getElementById('readingProgressBar');
+            if (progressBar) {
+                const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+                const progress = docHeight > 0 ? (window.scrollY / docHeight) * 100 : 0;
+                progressBar.style.width = `${Math.min(100, Math.max(0, progress))}%`;
+            }
+        }, { passive: true });
+    </script>
+
+    <!-- SCRIPT BANCO PROVA INTERATTIVO -->
+    <script>
+        (function () {
+            const FAILURE_THRESHOLD = 3;
+            const COOLDOWN_SECONDS = 8;
+
+            let circuitState = "CLOSED"; // CLOSED | OPEN | HALF_OPEN
+            let consecutiveFailures = 0;
+            let cooldownRemaining = 0;
+            let cooldownTimer = null;
+            let isBurstRunning = false;
+
+            const stats = {
+                ok: 0,
+                handled: 0,
+                crash: 0,
+                totalLatency: 0,
+                requests: 0
+            };
+
+            const slider = document.getElementById("bpReliabilitySlider");
+            const sliderVal = document.getElementById("bpReliabilityValue");
+            const pollyToggle = document.getElementById("bpPollyToggle");
+            const modeSubtext = document.getElementById("bpModeSubtext");
+            const circuitBadge = document.getElementById("bpCircuitBadge");
+            const circuitText = document.getElementById("bpCircuitText");
+            const breakerTimerEl = document.getElementById("bpBreakerTimer");
+
+            const btnSingle = document.getElementById("bpBtnSingle");
+            const btnBurst = document.getElementById("bpBtnBurst");
+            const btnReset = document.getElementById("bpBtnReset");
+
+            const statOkEl = document.getElementById("bpStatOk");
+            const statHandledEl = document.getElementById("bpStatHandled");
+            const statCrashEl = document.getElementById("bpStatCrash");
+            const statLatencyEl = document.getElementById("bpStatLatency");
+
+            const contractPreview = document.getElementById("bpContractPreview");
+            const consoleLog = document.getElementById("bpConsoleLog");
+
+            function updateCircuitUI() {
+                if (!pollyToggle.checked) {
+                    circuitBadge.setAttribute("data-state", "BYPASSED");
+                    circuitText.textContent = "PROTEZIONE DISATTIVA (NAIVE)";
+                    breakerTimerEl.textContent = "";
+                    return;
+                }
+
+                circuitBadge.setAttribute("data-state", circuitState);
+                if (circuitState === "CLOSED") {
+                    circuitText.textContent = `CIRCUITO: CLOSED (${consecutiveFailures}/${FAILURE_THRESHOLD} KO)`;
+                    breakerTimerEl.textContent = "";
+                } else if (circuitState === "OPEN") {
+                    circuitText.textContent = "CIRCUITO: OPEN (FAIL-FAST)";
+                    breakerTimerEl.textContent = `Test ripristino tra ${cooldownRemaining}s`;
+                } else if (circuitState === "HALF_OPEN") {
+                    circuitText.textContent = "CIRCUITO: HALF-OPEN (SONDA)";
+                    breakerTimerEl.textContent = "In attesa sonda...";
+                }
+            }
+
+            function updateStatsUI() {
+                statOkEl.textContent = stats.ok;
+                statHandledEl.textContent = stats.handled;
+                statCrashEl.textContent = stats.crash;
+                const avg = stats.requests > 0 ? Math.round(stats.totalLatency / stats.requests) : 0;
+                statLatencyEl.textContent = `${avg} ms`;
+            }
+
+            function appendLog(message, type) {
+                const now = new Date();
+                const time = now.toTimeString().split(" ")[0];
+                const div = document.createElement("div");
+                div.className = `bp-res-log-entry bp-log-${type}`;
+                div.textContent = `[${time}] ${message}`;
+                consoleLog.prepend(div);
+            }
+
+            function setContractPreview(codeText) {
+                contractPreview.textContent = codeText;
+            }
+
+            function tripCircuitBreaker() {
+                circuitState = "OPEN";
+                cooldownRemaining = COOLDOWN_SECONDS;
+                updateCircuitUI();
+                appendLog(`Soglia raggiunta (${FAILURE_THRESHOLD} KO): Circuit Breaker scattato -> OPEN per ${COOLDOWN_SECONDS}s.`, "err");
+
+                clearInterval(cooldownTimer);
+                cooldownTimer = setInterval(() => {
+                    cooldownRemaining--;
+                    if (cooldownRemaining <= 0) {
+                        clearInterval(cooldownTimer);
+                        circuitState = "HALF_OPEN";
+                        appendLog("Cooldown terminato: circuito -> HALF-OPEN. La prossima richiesta farà da sonda.", "warn");
+                    }
+                    updateCircuitUI();
+                }, 1000);
+            }
+
+            function simulateRemoteCall(reliabilityPercent) {
+                return Math.random() * 100 < reliabilityPercent;
+            }
+
+            function executeRequest() {
+                const reliability = parseInt(slider.value, 10);
+                const pollyEnabled = pollyToggle.checked;
+                stats.requests++;
+
+                if (!pollyEnabled) {
+                    const success = simulateRemoteCall(reliability);
+                    if (success) {
+                        const latency = 110 + Math.floor(Math.random() * 40);
+                        stats.ok++;
+                        stats.totalLatency += latency;
+                        appendLog(`200 OK (${latency}ms) - Risposta ricevuta direttamente.`, "ok");
+                        setContractPreview(
+                            `// Ritorno diretto senza wrapper
+QuoteDto { Id = "QT-402", Total = 340.00m }`
+                        );
+                    } else {
+                        const timeoutLatency = 2500;
+                        stats.crash++;
+                        stats.totalLatency += timeoutLatency;
+                        appendLog(`CRASH (${timeoutLatency}ms) - HttpRequestException / Timeout non protetto!`, "err");
+                        setContractPreview(
+                            `// Eccezione propagata sullo stack!
+Unhandled Exception: System.Threading.Tasks.TaskCanceledException
+   at SupplierPriceClient.GetPartPriceAsync() in Client.cs:line 42`
+                        );
+                    }
+                    updateStatsUI();
+                    return;
+                }
+
+                if (circuitState === "OPEN") {
+                    const fastLatency = 2;
+                    stats.handled++;
+                    stats.totalLatency += fastLatency;
+                    appendLog(`FAIL-FAST (${fastLatency}ms) - Circuito OPEN: rete risparmiata, ritorno Result.Failure.`, "warn");
+                    setContractPreview(
+                        `Result<QuoteDto> {
+  IsSuccess = false,
+  Error = Error("SUPPLIER_CIRCUIT_OPEN", "Listino temporaneamente isolato.")
+}`
+                    );
+                    updateStatsUI();
+                    return;
+                }
+
+                if (circuitState === "HALF_OPEN") {
+                    const probeSuccess = simulateRemoteCall(reliability);
+                    if (probeSuccess) {
+                        const latency = 135;
+                        circuitState = "CLOSED";
+                        consecutiveFailures = 0;
+                        stats.ok++;
+                        stats.totalLatency += latency;
+                        appendLog(`SONDA OK (${latency}ms) - Servizio ripristinato! Circuito -> CLOSED.`, "ok");
+                        setContractPreview(
+                            `Result<QuoteDto> {
+  IsSuccess = true,
+  Value = QuoteDto { Id = "QT-402", Total = 340.00m }
+}`
+                        );
+                    } else {
+                        const latency = 450;
+                        stats.handled++;
+                        stats.totalLatency += latency;
+                        appendLog(`SONDA KO (${latency}ms) - Servizio ancora instabile. Ritorno al blocco.`, "err");
+                        tripCircuitBreaker();
+                        setContractPreview(
+                            `Result<QuoteDto> {
+  IsSuccess = false,
+  Error = Error("PROBE_FAILED", "Sonda fallita, circuito riaperto.")
+}`
+                        );
+                    }
+                    updateCircuitUI();
+                    updateStatsUI();
+                    return;
+                }
+
+                const firstAttempt = simulateRemoteCall(reliability);
+                if (firstAttempt) {
+                    const latency = 115 + Math.floor(Math.random() * 35);
+                    consecutiveFailures = 0;
+                    stats.ok++;
+                    stats.totalLatency += latency;
+                    appendLog(`Result.Success (${latency}ms) - Chiamata riuscita al primo tentativo.`, "ok");
+                    setContractPreview(
+                        `Result<QuoteDto> {
+  IsSuccess = true,
+  Value = QuoteDto { Id = "QT-402", Total = 340.00m }
+}`
+                    );
+                } else {
+                    const secondAttempt = simulateRemoteCall(reliability);
+                    if (secondAttempt) {
+                        const latency = 380 + Math.floor(Math.random() * 60);
+                        consecutiveFailures = 0;
+                        stats.ok++;
+                        stats.totalLatency += latency;
+                        appendLog(`Result.Success (${latency}ms) - Recuperato grazie a Polly Retry (+250ms backoff).`, "ok");
+                        setContractPreview(
+                            `Result<QuoteDto> {
+  IsSuccess = true,
+  Value = QuoteDto { Id = "QT-402", Total = 340.00m } // Dopo 1 retry
+}`
+                        );
+                    } else {
+                        const latency = 650;
+                        consecutiveFailures++;
+                        stats.handled++;
+                        stats.totalLatency += latency;
+                        appendLog(`Result.Failure (${latency}ms) - Fallito anche dopo Retry (${consecutiveFailures}/${FAILURE_THRESHOLD}).`, "warn");
+                        setContractPreview(
+                            `Result<QuoteDto> {
+  IsSuccess = false,
+  Error = Error("SUPPLIER_TIMEOUT", "API esterna non raggiungibile.")
+}`
+                        );
+                        if (consecutiveFailures >= FAILURE_THRESHOLD) {
+                            tripCircuitBreaker();
+                        }
+                    }
+                }
+
+                updateCircuitUI();
+                updateStatsUI();
+            }
+
+            slider.addEventListener("input", () => {
+                sliderVal.textContent = `${slider.value}%`;
+            });
+
+            pollyToggle.addEventListener("change", () => {
+                if (pollyToggle.checked) {
+                    modeSubtext.textContent = "Retry (1x), Circuit Breaker (3 KO) e Fail-Fast";
+                    appendLog("Protezione Polly + Result<T> ATTIVATA.", "info");
+                } else {
+                    clearInterval(cooldownTimer);
+                    circuitState = "CLOSED";
+                    consecutiveFailures = 0;
+                    modeSubtext.textContent = "Nessun retry, nessuna protezione: eccezioni crude";
+                    appendLog("Protezione DISATTIVATA: simulazione codice fragile.", "warn");
+                }
+                updateCircuitUI();
+            });
+
+            btnSingle.addEventListener("click", executeRequest);
+
+            btnBurst.addEventListener("click", () => {
+                if (isBurstRunning) return;
+                isBurstRunning = true;
+                btnBurst.disabled = true;
+                let count = 0;
+                executeRequest();
+                count++;
+                const burstInterval = setInterval(() => {
+                    if (count >= 5) {
+                        clearInterval(burstInterval);
+                        isBurstRunning = false;
+                        btnBurst.disabled = false;
+                        return;
+                    }
+                    executeRequest();
+                    count++;
+                }, 380);
+            });
+
+            btnReset.addEventListener("click", () => {
+                clearInterval(cooldownTimer);
+                circuitState = "CLOSED";
+                consecutiveFailures = 0;
+                cooldownRemaining = 0;
+                stats.ok = 0;
+                stats.handled = 0;
+                stats.crash = 0;
+                stats.totalLatency = 0;
+                stats.requests = 0;
+                consoleLog.innerHTML = "";
+                appendLog("Banco prova azzerato.", "info");
+                setContractPreview(`// In attesa di una chiamata...
+Result<QuoteDto> result = await _service.GetQuoteAsync();`);
+                updateCircuitUI();
+                updateStatsUI();
+            });
+
+            updateCircuitUI();
+        })();
+    </script>
+</body>
+
+</html>
+

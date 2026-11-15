@@ -23,7 +23,7 @@
     <link href="https://fonts.googleapis.com&display=swap/css2?family=Open+Sans:wght@400;600&display=swap"
         rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
-    <link href="../base.css?v=2.0" rel="stylesheet">
+    <link href="../base.css?v=2.2" rel="stylesheet">
     <!-- Favicon -->
     <link rel="icon" href="../images/postazione-di-lavoro-100.png" type="image/png">
 
@@ -125,7 +125,7 @@
             </div>
         </div>
 
-<!-- Sezione Articoli -->
+        <!-- Sezione Articoli -->
 
         <div class="row mb-5" id="featuredPost">
             <div class="col-12">
@@ -133,19 +133,23 @@
                 <div class="card shadow-sm overflow-hidden border-0">
                     <div class="row g-0">
                         <div class="col-md-5">
-                            <img src="../images/blog/development/unit-testing-cover.webp" class="img-fluid h-100"
-                                style="object-fit: cover; min-height: 280px; width: 100%;"
-                                alt="Unit Testing in C#: il banco di collaudo che ti salva il venerdì sera">
+                            <img src="../images/blog/development/result-pattern-polly-cover.webp"
+                                class="img-fluid h-100" style="object-fit: cover; min-height: 280px; width: 100%;"
+                                alt="Oltre il try-catch: Result Pattern e resilienza con Polly in C#">
                         </div>
                         <div class="col-md-7">
                             <div class="card-body p-4 d-flex flex-column h-100 justify-content-center">
                                 <div>
                                     <span class="badge-new">Nuovo</span>
-                                    <h3 class="card-title h4 mb-3">Unit Testing in C#: il banco di collaudo che ti salva il venerdì sera</h3>
-                                    <p class="card-text">Prima di montare un pezzo su una macchina, lo provi al banco. Perché con il codice facciamo il contrario? Guida terra-terra a xUnit e al pattern AAA.</p>
+                                    <h3 class="card-title h4 mb-3">Oltre il try-catch: Result Pattern e resilienza con
+                                        Polly in C#</h3>
+                                    <p class="card-text">Quando un sensore cede in sorpasso, la centralina non spegne il
+                                        motore: entra in recovery. Smetti di usare le eccezioni come controllo di flusso
+                                        e proteggi le chiamate esterne.</p>
                                 </div>
                                 <div class="mt-3">
-                                    <a href="../blog/dev-section/018-unit-testing-csharp.html" class="btn btn-hero">Leggi
+                                    <a href="../blog/dev-section/019-result-pattern-polly.html"
+                                        class="btn btn-hero">Leggi
                                         l'articolo</a>
                                 </div>
                             </div>
@@ -159,11 +163,29 @@
 
         <div class="row g-4" id="articlesGrid">
 
+            <!-- Articolo 18 -->
+            <div class="col-md-6 col-lg-3 article-card">
+                <div class="card h-100 shadow-sm border-0">
+                    <img src="../images/blog/development/unit-testing-cover.webp" class="card-img-top"
+                        alt="Unit Testing in C#: il banco di collaudo che ti salva il venerdì sera"
+                        style="height: 180px; object-fit: cover;">
+                    <div class="card-body d-flex flex-column">
+                        <h5 class="card-title">Unit Testing in C#: il banco di collaudo che ti salva il venerdì sera
+                        </h5>
+                        <p class="card-text flex-grow-1">Prima di montare un pezzo su una macchina, lo provi al banco.
+                            Perché con il codice facciamo il contrario? Guida terra-terra a xUnit e al pattern AAA.</p>
+                        <a href="../blog/dev-section/018-unit-testing-csharp.html" class="btn btn-hero mt-2">Leggi
+                            l'articolo</a>
+                    </div>
+                </div>
+            </div>
+
             <!-- Articolo 17 -->
             <div class="col-md-6 col-lg-3 article-card">
                 <div class="card h-100 shadow-sm border-0">
                     <img src="../images/blog/development/plc-bridge-cover.webp" class="card-img-top"
-                        alt="Dal terminale al PLC: costruire un industrial bridge in C#" style="height: 180px; object-fit: cover;">
+                        alt="Dal terminale al PLC: costruire un industrial bridge in C#"
+                        style="height: 180px; object-fit: cover;">
                     <div class="card-body d-flex flex-column">
                         <h5 class="card-title">Dal terminale al PLC: costruire un industrial bridge in C#</h5>
                         <p class="card-text flex-grow-1">Dalla socket TCP bloccata alla TUI con Spectre.Console e
@@ -539,3 +561,4 @@
 </body>
 
 </html>
+
